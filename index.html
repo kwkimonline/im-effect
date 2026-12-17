@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Drives the Inlier-Memorization Effect?</title>
+<meta name="description" content="A theory of outlier detection via early training dynamics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #14171a;
+    --muted: #5b6470;
+    --line: #e3e6ea;
+    --soft: #f5f6f8;
+    --accent: #2f6fde;      /* inlier */
+    --accent-soft: #e8f0fd;
+    --warn: #d9542b;        /* outlier */
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); }
+
+  /* ---------- hero ---------- */
+  header { text-align: center; padding: 72px 0 40px; }
+  .logo { font-family: var(--mono); font-weight: 500; font-size: 15px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+  .logo b { color: var(--accent); font-weight: 500; }
+  .logo i { color: var(--warn); font-style: normal; }
+  h1 { font-size: clamp(26px, 4.2vw, 40px); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; margin: 18px 0 8px; text-wrap: balance; }
+  h1 span { display: block; font-size: .62em; font-weight: 500; color: var(--muted); letter-spacing: -.01em; margin-top: 10px; }
+  .rule { width: 72px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) 0 70%, var(--warn) 70%); margin: 26px auto; }
+  .authors { font-size: 16px; }
+  .authors sup, .affil sup { font-size: .7em; }
+  .affil { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .venue { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+  .tagline { max-width: 640px; margin: 22px auto 0; color: var(--muted); text-wrap: pretty; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
+  .pill { font-family: var(--mono); font-size: 13px; padding: 7px 16px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; background: #fff; transition: background .15s, color .15s; }
+  .pill:hover { background: var(--ink); color: #fff; }
+  .pill.tbd { border-style: dashed; border-color: #aab1ba; color: #8a929c; cursor: default; }
+  .pill.tbd:hover { background: #fff; color: #8a929c; }
+  .pill.tbd::after { content: " · soon"; }
+
+  /* ---------- sections ---------- */
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 24px; letter-spacing: -.015em; margin: 0 0 6px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 22px; }
+  .abstract p { margin: 0; text-align: justify; hyphens: auto; }
+
+  /* ---------- placeholders ---------- */
+  .ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 220px; border: 1.5px dashed #c3c9d1; border-radius: 12px; background: repeating-linear-gradient(-45deg, var(--soft) 0 12px, #fff 12px 24px); color: var(--muted); font-family: var(--mono); font-size: 13px; text-align: center; padding: 20px; }
+  .ph b { font-weight: 500; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; }
+  .ph.tall { min-height: 340px; }
+  .ph.short { min-height: 130px; }
+  figcaption, .cap { font-size: 14px; color: var(--muted); text-align: center; margin-top: 10px; }
+  figure { margin: 0; }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a929c; border: 1px dashed #c3c9d1; border-radius: 4px; padding: 0 6px; margin-left: 8px; vertical-align: middle; }
+
+  /* ---------- cards ---------- */
+  .grid { display: grid; gap: 16px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; background: #fff; }
+  .card .k { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+  .card p { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
+  .card h3 { margin-top: 6px; }
+
+  /* ---------- tabs ---------- */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tab { font-family: var(--mono); font-size: 12.5px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .panel[hidden] { display: none; }
+
+  pre { font-family: var(--mono); font-size: 13px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 18px; overflow-x: auto; margin: 0; line-height: 1.55; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; text-align: center; font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 720px) {
+    .g3, .g2 { grid-template-columns: 1fr; }
+    header { padding-top: 48px; }
+    .abstract p { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <!-- TODO: short name / logo -->
+  <div class="logo"><b>Inlier</b> · Memorization · <i>Effect</i></div>
+  <h1>What Drives the Inlier-Memorization Effect?
+    <span>A Theory of Outlier Detection via Early Training Dynamics</span>
+  </h1>
+  <div class="rule"></div>
+
+  <!-- TODO: authors & affiliations -->
+  <div class="authors">Kunwoong Kim &nbsp;·&nbsp; Dongha Kim</div>
+  <!-- TODO: affiliations -->
+  <div class="affil">Affiliation <span class="tag">TBD</span></div>
+  <div class="venue">arXiv:2606.29791 · 2026</div>
+
+  <p class="tagline">We explain why deep models memorize inliers before outliers, when that window exists, and which outliers it separates.</p>
+
+  <nav class="links">
+    <!-- TODO: replace href and drop class="tbd" once live -->
+    <a class="pill" href="https://arxiv.org/abs/2606.29791">arXiv</a>
+    <a class="pill" href="https://arxiv.org/pdf/2606.29791">PDF</a>
+    <a class="pill tbd" aria-disabled="true">Code</a>
+    <a class="pill" href="#theory">Theory</a>
+    <a class="pill" href="#simulations">Simulations</a>
+    <a class="pill" href="#real-world">Real-world</a>
+    <a class="pill" href="#bibtex">BibTeX</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Teaser ===== -->
+  <section style="border-top:0; padding-top:8px">
+    <figure>
+      <div class="ph tall"><b>TBD · Figure 1</b>teaser: IM-effect schematic (loss curves of inliers vs. outliers)</div>
+      <figcaption>The inlier-memorization (IM) effect and the factors that govern its <em>strength</em> (how large the loss gap is) and <em>persistence</em> (how long the gap lasts).</figcaption>
+    </figure>
+  </section>
+
+  <!-- ===== Abstract ===== -->
+  <section class="abstract" id="abstract">
+    <h2>Abstract</h2>
+    <p style="margin-top:14px">Outlier detection (OD) aims to identify anomalous instances by learning the underlying structure of normal data (inliers), and is particularly challenging in fully unsupervised settings where no information about anomalies is available during training. Recent advances have leveraged the inlier-memorization (IM) effect, a phenomenon in which deep models memorize inlier patterns earlier than those of outliers, as a powerful signal for distinguishing outliers. However, despite its empirical success, the theoretical understanding of the IM effect remains limited. In this work, we present a theoretical study of the IM effect. Focusing on a simple autoencoder with a fixed decoder and an encoder trained by full-batch gradient descent, we show that, under suitable regularity conditions, the IM effect emerges over a range of training iterations. Our results characterize when such an interval exists and which outliers can be separated from inliers throughout the interval. Further, we characterize how data distribution and weight initialization affect the strength and persistence of the IM effect, and provide empirical support for these theoretical predictions through simulation studies. Guided by these insights, we study compact representations and EMA-based initialization as two practical strategies for enhancing the IM effect. Experiments on real-world data further evaluate their individual and combined effects on the performance of IM-based outlier detection methods.</p>
+  </section>
+
+  <!-- ===== Key questions ===== -->
+  <section id="overview">
+    <h2>At a glance</h2>
+    <p class="lede">The three questions the paper answers. <span class="tag">copy TBD</span></p>
+    <div class="grid g3">
+      <div class="card"><div class="k">Q1 · When</div><h3>Does an IM interval exist?</h3><p>TBD — one-sentence takeaway of Theorem 3.1.</p></div>
+      <div class="card"><div class="k">Q2 · Which</div><h3>Which outliers are separated?</h3><p>TBD — one-sentence takeaway of Theorem 3.2 / Corollary 3.3.</p></div>
+      <div class="card"><div class="k">Q3 · What</div><h3>What controls strength &amp; persistence?</h3><p>TBD — data geometry and initialization.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== Theory ===== -->
+  <section id="theory">
+    <h2>Theory</h2>
+    <p class="lede">A single-hidden-layer autoencoder with a fixed decoder, trained by full-batch gradient descent. <span class="tag">TBD</span></p>
+    <div class="grid g2">
+      <div class="card"><div class="k">Theorem 3.1</div><h3>Interval of cluster-consistent reconstructions</h3><p>TBD — informal statement.</p></div>
+      <div class="card"><div class="k">Theorem 3.2 · Corollary 3.3</div><h3>Inlier–outlier reconstruction-error separation</h3><p>TBD — informal statement.</p></div>
+    </div>
+    <div class="ph short" style="margin-top:16px"><b>TBD</b>diagram: setup &amp; key quantities (ε<sub>c</sub>, δ, ρ, initialization)</div>
+  </section>
+
+  <!-- ===== Simulations ===== -->
+  <section id="simulations">
+    <h2>Simulation studies</h2>
+    <p class="lede">Controlled experiments testing how each factor changes the IM window.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-p="sim-1">within-cluster variation ε_c</button>
+      <button class="tab" role="tab" aria-selected="false" data-p="sim-2">cluster-size balance</button>
+      <button class="tab" role="tab" aria-selected="false" data-p="sim-3">outlier rate ρ</button>
+      <button class="tab" role="tab" aria-selected="false" data-p="sim-4">initialization</button>
+    </div>
+    <div class="panel" id="sim-1"><div class="ph tall"><b>TBD · Figure 2</b>effect of within-cluster variation ε_c</div></div>
+    <div class="panel" id="sim-2" hidden><div class="ph tall"><b>TBD · Figure 3</b>effect of cluster-size balance n_max : n_min</div></div>
+    <div class="panel" id="sim-3" hidden><div class="ph tall"><b>TBD · Figure 4</b>effect of outlier rate ρ</div></div>
+    <div class="panel" id="sim-4" hidden><div class="ph tall"><b>TBD · Table 1</b>effect of initialization quality on the IM window</div></div>
+    <p class="cap">Caption TBD.</p>
+  </section>
+
+  <!-- ===== Real-world ===== -->
+  <section id="real-world">
+    <h2>From theory to practice</h2>
+    <p class="lede">Two theory-motivated modifications to existing IM-based detectors, evaluated on 57 benchmarks.</p>
+    <div class="grid g2">
+      <div class="card"><div class="k">Strategy 1</div><h3>Compact representations</h3><p>TBD — embedding preprocessing for more favorable data geometry.</p></div>
+      <div class="card"><div class="k">Strategy 2</div><h3>EMA-based initialization</h3><p>TBD — favoring inlier structure in early training.</p></div>
+    </div>
+    <figure style="margin-top:16px">
+      <div class="ph tall"><b>TBD · Figure 5</b>individual and combined effects on ODIM and ALTBI</div>
+      <figcaption>Caption TBD.</figcaption>
+    </figure>
+    <div class="ph short" style="margin-top:16px"><b>TBD</b>headline numbers: average AUROC / AUPRC across 57 benchmarks</div>
+  </section>
+
+  <!-- ===== BibTeX ===== -->
+  <section id="bibtex">
+    <h2>BibTeX</h2>
+    <pre style="margin-top:14px">@article{kim2026imeffect,
+  title   = {What Drives the Inlier-Memorization Effect?
+             A Theory of Outlier Detection via Early Training Dynamics},
+  author  = {Kim, Kunwoong and Kim, Dongha},
+  journal = {arXiv preprint arXiv:2606.29791},
+  year    = {2026}
+}</pre>
+  </section>
+
+</main>
+
+<footer class="wrap">© 2026 The authors · Project page under construction</footer>
+
+<script>
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', x === t); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.hidden = p.id !== t.dataset.p; });
+    });
+  });
+</script>
+</body>
+</html>
