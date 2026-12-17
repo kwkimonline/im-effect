@@ -28,11 +28,19 @@
   a { color: var(--accent); }
 
   /* ---------- hero ---------- */
-  header { text-align: center; padding: 72px 0 40px; }
+  body::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 520px; z-index: -1; background: radial-gradient(60% 70% at 30% 0%, rgba(47,111,222,.10), transparent 70%), radial-gradient(50% 60% at 75% 0%, rgba(217,84,43,.08), transparent 70%); }
+  header { text-align: center; padding: 56px 0 40px; }
+  .mark { width: min(340px, 80%); height: auto; display: block; margin: 0 auto 8px; overflow: visible; }
+  .curve { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s cubic-bezier(.5,0,.2,1) forwards; }
+  .c-out { animation-delay: .15s; }
+  .gapfill, .lbl { opacity: 0; animation: fade .7s ease 1.3s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fade { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .curve, .gapfill, .lbl { animation: none; stroke-dashoffset: 0; opacity: 1; } }
   .logo { font-family: var(--mono); font-weight: 500; font-size: 15px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
   .logo b { color: var(--accent); font-weight: 500; }
   .logo i { color: var(--warn); font-style: normal; }
-  h1 { font-size: clamp(26px, 4.2vw, 40px); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; margin: 18px 0 8px; text-wrap: balance; }
+  h1 { font-size: clamp(28px, 5vw, 46px); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; margin: 18px 0 8px; text-wrap: balance; }
   h1 span { display: block; font-size: .62em; font-weight: 500; color: var(--muted); letter-spacing: -.01em; margin-top: 10px; }
   .rule { width: 72px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) 0 70%, var(--warn) 70%); margin: 26px auto; }
   .authors { font-size: 16px; }
@@ -91,8 +99,26 @@
 <body>
 
 <header class="wrap">
-  <!-- TODO: short name / logo -->
-  <div class="logo"><b>Inlier</b> · Memorization · <i>Effect</i></div>
+  <!-- hero mark: inlier loss drops first, outlier loss lags; the gap is the IM effect -->
+  <svg class="mark" viewBox="0 0 320 110" role="img" aria-label="Loss curves: the inlier loss drops earlier than the outlier loss; the gap between them is the IM effect">
+    <defs>
+      <linearGradient id="gap" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#2f6fde" stop-opacity=".05"/>
+        <stop offset=".45" stop-color="#2f6fde" stop-opacity=".2"/>
+        <stop offset="1" stop-color="#d9542b" stop-opacity=".05"/>
+      </linearGradient>
+    </defs>
+    <path d="M10 6V100H312" fill="none" stroke="#cfd4da" stroke-width="1.2" stroke-linecap="round"/>
+    <path class="gapfill" d="M10 14C120 14 170 20 200 50C225 76 250 92 310 95L310 96L110 94C60 92 40 14 10 14Z" fill="url(#gap)"/>
+    <path class="curve c-out" pathLength="1" d="M10 14C120 14 170 20 200 50C225 76 250 92 310 95" fill="none" stroke="#d9542b" stroke-width="2.6" stroke-linecap="round"/>
+    <path class="curve c-in" pathLength="1" d="M10 14C40 14 60 92 110 94L310 96" fill="none" stroke="#2f6fde" stroke-width="2.6" stroke-linecap="round"/>
+    <g class="lbl" font-family="IBM Plex Mono, monospace" font-size="9.5">
+      <text x="213" y="47" fill="#d9542b">outlier</text>
+      <text x="48" y="88" fill="#2f6fde" text-anchor="end">inlier</text>
+      <text x="118" y="58" fill="#5b6470" letter-spacing="1.5">IM EFFECT</text>
+      <text x="312" y="109" fill="#9aa1aa" font-size="8" text-anchor="end">training iterations →</text>
+    </g>
+  </svg>
   <h1>What Drives the Inlier-Memorization Effect?
     <span>A Theory of Outlier Detection via Early Training Dynamics</span>
   </h1>
